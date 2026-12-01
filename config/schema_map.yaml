@@ -1,0 +1,306 @@
+# =============================================================================
+# Schema map: how every ASER survey year (2012-2025) maps onto ONE canonical model.
+#
+#   aliases         names a column may have in years with readable headers
+#   year_overrides  the EXACT column a year uses (coded years 2016+, generic ids)
+#   values_by_year  how a year codes its answers (gender 0/1 vs 1/2, rural 1 vs 2 ...)
+#
+# Every mapping below was verified against the real files (see docs/DATA_MAPPING.md):
+# join keys link 100% of children; codes were confirmed with the 2025 coding manual
+# and, for 2013-2023, by matching rates and logical patterns with labelled years.
+#
+# Syntax:  "psu+hhid"  composite key        "a|b|c"  one-hot columns -> level 1,2,3
+# Types:   id | string | int | float | flag (yes/no) | gender | area
+# =============================================================================
+version: 2
+
+settings:
+  age_min: 5                          # ASER reporting bracket (children 5-16)
+  age_max: 16
+  max_quality_reject_share: 0.02      # gate G4
+  max_unresolved_district_share: 0.01 # gate G5
+  min_household_match_share: 0.95     # gate G8
+  min_reliable_n: 100                 # districts with fewer sampled children are flagged
+  # Keep everyone by default (2012 checkpoint = 216,125). Every child also gets an
+  # `area` (Rural/Urban); multi-year comparisons in step 8 and the dashboard use Rural.
+  area_values_in_scope: []
+  default_area_when_missing: Rural    # 2012-2015 have no area column: ASER's main sample is rural,
+                                      # and their urban samples are flagged by "... URBAN" names
+  # ---- District priority list (governed decision output: gold.kpi_district_priority) ----
+  # Recent level = each district's two latest surveys POOLED (single district-years are noisy);
+  # progress = recent pool vs earliest pool. Each indicator becomes a 0-1 percentile
+  # (1 = worst district) and is combined with these weights. Change them here, not in code.
+  priority:
+    area: Rural
+    pool_surveys: 2
+    min_children_per_survey: 150 # a survey year counts for a district only with this many children
+    min_children: 300            # pooled minimum to be ranked
+    min_class5_assessed: 30      # learning indicator needs at least this many class-5 children
+    learning_exclude_years: [2023, 2025]  # district learning not reliable (docs/DATA_MAPPING.md §8) -> uses 2021
+    volatility_flag_pp: 25       # flag "check data" if girls' rate moved more than this since previous survey
+    weights:
+      oosc_rate: 0.40            # share of children 5-16 out of school
+      gender_gap_pp: 0.20        # girls' minus boys' out-of-school rate
+      learning_poverty: 0.20     # class-5 children who cannot read a story
+      change_pp: 0.20            # recent minus earliest rate (worsening / slow progress = worse)
+    priority_1: 20               # top 20 districts
+    priority_2: 20               # next 20
+  true_values:  ["yes", "y", "true", "t"]   # plus numeric 1 and -1 (Access style)
+  false_values: ["no", "n", "false", "f"]   # plus numeric 0
+  gender_values: {M: ["m", "male", "boy"], F: ["f", "female", "girl"]}
+  status_values:                      # 1/2/3 is used in every coded year (2025 manual, C4)
+    never_enrolled: ["1", "ne", "never enrolled"]
+    dropped_out:    ["2", "dp", "dropped out", "dropout"]
+    enrolled:       ["3", "en", "enrolled", "currently enrolled"]
+  area_values: {Rural: ["rural", "r"], Urban: ["urban", "u"]}
+  math_top_level: 5                   # level meaning "can do division" (tool grew to 6-7 levels)
+  institution_labels: {"0": Unknown, "1": Government, "2": Private, "3": Madrassah, "4": Other, "5": Other}
+  house_type_labels: {"1": Kacha, "2": Semi-pacca, "3": Pacca}
+  age_bands:              # [from, to, label]  inclusive
+    - [5, 5, "5 (entry age)"]
+    - [6, 10, "6-10 (primary)"]
+    - [11, 13, "11-13 (middle)"]
+    - [14, 16, "14-16 (secondary)"]
+  distance_bands:         # [from, to_exclusive, label]; null = no upper limit (as recorded)
+    - [0, 1, "0-<1"]
+    - [1, 2, "1-<2"]
+    - [2, 5, "2-<5"]
+    - [5, null, "5+"]
+
+  # ---- Per-year code books (verified; see docs/DATA_MAPPING.md) ----
+  values_by_year:
+    2013: &g01 {gender_values: {M: ["0"], F: ["1"]}}
+    2014: *g01
+    2015: &g0m1 {gender_values: {M: ["0"], F: ["-1"]}}
+    2016: {gender_values: {M: ["0"], F: ["-1"]}, area_values: {Rural: ["2"], Urban: ["1"]}}
+    2018: {gender_values: {M: ["0"], F: ["-1"]}, area_values: {Rural: ["2"], Urban: ["1"]}, math_top_level: 6}
+    2019: {gender_values: {M: ["0"], F: ["1"]},  area_values: {Rural: ["2"], Urban: ["1"]}, math_top_level: 6}
+    2021: {gender_values: {M: ["1", "male"], F: ["0", "female"]}, area_values: {Rural: ["2"], Urban: ["1"]}, math_top_level: 7}
+    2023: {gender_values: {M: ["0"], F: ["1"]}, math_top_level: 7}
+    2025: {gender_values: {M: ["1"], F: ["2"]}, area_values: {Rural: ["1"], Urban: ["2"]}, math_top_level: 7}
+
+# -----------------------------------------------------------------------------
+# Logical tables. file_patterns: case-insensitive regex on the file name.
+# -----------------------------------------------------------------------------
+tables:
+
+  child:
+    required: true
+    file_patterns: ["^(?!.*(disab|health)).*child"]   # not ...ChildDisability / Health&Functioning
+    columns:
+      child_id:      {type: id,     required: true, aliases: [hhcid, child_id, childid]}
+      household_id:  {type: id,     required: true, aliases: [hhid, householdid]}
+      age:           {type: int,    required: true, aliases: [childage]}
+      gender:        {type: gender, required: true, aliases: [childgender, gender]}
+      flag_never:    {type: flag,   aliases: [childeducationne]}
+      flag_dropped:  {type: flag,   aliases: [childeducationdp]}
+      flag_enrolled: {type: flag,   aliases: [childeducationen]}
+      status_code:   {type: string, aliases: [educationstatus]}
+      class_grade:   {type: string, aliases: [childschoolclass, currentclassgrade]}
+      institution:   {type: string, labels: institution_labels, aliases: [institutetype]}
+      area:          {type: area,   aliases: [area]}
+      district_name: {type: string, aliases: [district_name, districtname, dname]}
+      province_name: {type: string, aliases: [province_name, provincename, rname]}
+      reading_level: {type: int, valid_min: 1, aliases: [readinghighestlevel]}  # 1 beginner .. 5 story
+      math_level:    {type: int, valid_min: 1, aliases: [mathhighestlevel]}     # 1 beginner .. top = division
+      english_level: {type: int, valid_min: 1, aliases: [englishreading]}       # 1 beginner .. 5 sentence
+
+  household:
+    required: true
+    fallback_source: child     # 2015: household answers are in the child-level file
+    file_patterns: ["^(?!.*(child|parent)).*household"]
+    columns:
+      household_id:      {type: id,     required: true, aliases: [householdsurvey_id, hh_id, householdid]}
+      village_survey_id: {type: id,     aliases: [villagemapsurveyid]}
+      village_id:        {type: id,     aliases: [villageid]}
+      district_id:       {type: id,     aliases: [districtid]}
+      district_name:     {type: string, aliases: [district_name, districtname, dname]}
+      province_name:     {type: string, aliases: [province_name, provincename, rname]}
+      area:              {type: area,   aliases: [area]}
+      electricity:       {type: flag,   aliases: [iselectricityconnectionavailable]}
+      toilet:            {type: flag,   aliases: [istoiletavailable]}
+      mobile:            {type: flag,   aliases: [ismobileavailable]}
+      tv:                {type: flag,   aliases: [istvavailable]}
+      computer:          {type: flag,   aliases: [anyoneknowsusecomputer, iscomputeravailable]}
+      house_owned:       {type: flag,   aliases: [ishouseowned]}
+      house_type:        {type: string, labels: house_type_labels, aliases: [housetype]}
+      school_distance:   {type: float,  aliases: [nearestschooldistance]}
+
+  mother:
+    fallback_source: child     # 2015: mother answers are in the child-level file
+    file_patterns: ["mother", "parent"]
+    columns:
+      household_id:          {type: id,     required: true, aliases: [householdid, hhid]}
+      mother_education:      {type: string, aliases: [motherhighestclasscompleted]}
+      mother_went_to_school: {type: flag,   aliases: [mothergoneschool]}
+      mother_age:            {type: int,    aliases: [motherage]}
+
+  village_survey:
+    file_patterns: ["villagemap", "mapsurvey", "vmsurvey"]
+    columns:
+      village_survey_id: {type: id, required: true, aliases: [villagemap_id, villagemapsurveyid]}
+      village_id:        {type: id, aliases: [villageid]}
+
+  village:
+    file_patterns: ["village(?!map)"]
+    columns:
+      village_id:    {type: id,     required: true, aliases: [villageid]}
+      district_id:   {type: id,     aliases: [districtid]}
+      district_name: {type: string, aliases: [districtname]}
+      province_name: {type: string, aliases: [provincename]}
+
+  district:
+    file_patterns: ["district", "provdist"]
+    columns:
+      district_id:   {type: id,     required: true, aliases: [districtsid]}
+      district_name: {type: string, aliases: [districts]}
+      province_id:   {type: id,     aliases: [provinceid]}
+      province_name: {type: string, aliases: [provincename]}
+
+  province:
+    file_patterns: ["province"]
+    columns:
+      province_id:   {type: id,     required: true, aliases: [provinceid]}
+      province_name: {type: string, aliases: [province]}
+
+  pvt_school:
+    file_patterns: ["pvt", "private", "pschool"]
+    columns: &school_cols
+      village_survey_id: {type: id,     aliases: [villagemapsurveyid, 2_villagemapsurveyid]}
+      village_id:        {type: id,     aliases: [villageid]}
+      district_id:       {type: id,     aliases: [districtid]}
+      district_name:     {type: string, aliases: [districtname]}
+
+  gov_school:
+    file_patterns: ["gov", "gschool"]
+    columns: *school_cols
+
+# -----------------------------------------------------------------------------
+# Per-year exact columns (win over the alias list for that year only).
+# -----------------------------------------------------------------------------
+year_overrides:
+
+  2012:
+    child:
+      reading_level: "readingbeginner|readingletter|readingword|readingsentance|readingstory"
+      math_level:    "mathbeginner|math1_9|math11_99|mathsubstration|mathdivision"
+      english_level: "englishbeginner|englishcletter|englishsletter|englishword|englishsentance"
+      institution:   "childschoolgov|childschoolprivate|childschoolmadrs|childschoolnfe|childschoolother"
+
+  2013: &lookups_2013_2014          # lookup tables use generic id / code / name
+    village_survey: {village_survey_id: "id"}
+    village:  {village_id: "id"}
+    district: {district_id: "id", district_name: "name"}
+    province: {province_id: "id", province_name: "name"}
+  2014: *lookups_2013_2014
+
+  2016: &coded_2016_2021
+    child: &child_c0xx
+      child_id: "cid"
+      household_id: "hhid"
+      age: "c001"
+      gender: "c002"
+      status_code: "c003"
+      class_grade: "c005"
+      institution: "c006"
+      reading_level: "c010"
+      math_level: "c012"
+      english_level: "c013"
+    household: &hh_h0xx
+      household_id: "hhid"
+      house_type: "h002"         # 1/2/3, same as housetype in 2012-2015
+      house_owned: "h003"        # ~90% yes, as ishouseowned in 2012-2014
+      electricity: "h004"        # TV is almost never "yes" when h004 = no
+      tv: "h005"
+      toilet: "h006"
+      village_id: "vid"
+      district_id: "did"
+    mother: &mother_pr
+      household_id: "hhid"
+      mother_age: "pr001"
+      mother_went_to_school: "pr004"
+      mother_education: "pr005"
+    village_survey: {village_survey_id: "vid", village_id: "vid"}
+    district: {district_id: "did", district_name: "dname", province_name: "rname"}   # ProvDist file
+    gov_school: &school_vid {village_id: "vid", district_id: "did"}
+    pvt_school: *school_vid
+
+  2018:
+    child: *child_c0xx
+    household: *hh_h0xx
+    mother: *mother_pr
+    village: {village_id: "vid", district_id: "did", district_name: "dname", province_name: "rname"}  # VMSurvey
+    gov_school: *school_vid
+    pvt_school: *school_vid
+
+  2019:
+    child: *child_c0xx
+    household:
+      <<: *hh_h0xx
+      village_id: "vcode"
+    mother: *mother_pr
+
+  2021:
+    child: *child_c0xx
+    household:
+      <<: *hh_h0xx
+      tv: "h005a"
+    mother: *mother_pr
+    village: {village_id: "vid", district_name: "dname", province_name: "rname"}
+
+  2023:
+    child:
+      child_id: "id"
+      household_id: "hhid"
+      age: "c03"
+      gender: "c04"
+      status_code: "c05"
+      class_grade: "c10"
+      institution: "c11"
+      reading_level: "c15"
+      math_level: "c19"
+      english_level: "c20"
+    # household.csv has readable names (householdid, iselectricity...)
+
+  2025:                         # ITA_ASER2025_Coding_Manual.xlsx
+    child:
+      child_id: "psu+hhid+cid"
+      household_id: "psu+hhid"
+      age: "c1"
+      gender: "c2"
+      status_code: "c4"
+      class_grade: "c5"
+      institution: "c6"
+      reading_level: "c11"      # Urdu
+      english_level: "c12"
+      math_level: "c13"
+      area: "arear"
+      district_name: "district"
+      province_name: "province"
+    household:
+      household_id: "psu+hhid"
+      village_id: "psu"
+      district_name: "dist"
+      province_name: "prov"
+      electricity: "h10"
+      toilet: "h9"
+      tv: "h12"
+      computer: "h14"
+      house_type: "hh14"
+    mother:
+      household_id: "psu+hhid"
+      # cm107 / cm103 are NOT mapped: their values do not fit the manual's labels
+      # (only 0.4% of mothers with no schooling, mothers' ages centred on 22-25).
+      # Mother's education is therefore Unknown for 2025 (see docs/DATA_MAPPING.md).
+    village: {village_id: "psu", district_name: "dist", province_name: "prov"}
+    gov_school: &school_psu {village_id: "psu", district_name: "dist"}
+    pvt_school: *school_psu
+
+# -----------------------------------------------------------------------------
+# Pin files whose names do not tell their role.
+# -----------------------------------------------------------------------------
+file_overrides:
+  2015:
+    child: "2HouseholdSurvey.csv"       # child records live here; 5ChildDisabilityData is a sub-sample
+  2018:
+    village: "ITAASER2018VMSurvey.xlsx" # village -> district lookup (it is a CSV despite .xlsx)

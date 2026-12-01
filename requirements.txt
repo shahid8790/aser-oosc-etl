@@ -1,8 +1,13 @@
-pandas
+pandas>=2.0
 numpy
-sqlalchemy
+sqlalchemy>=2.0
 psycopg2-binary
 openpyxl
+xlrd            # only for old .xls files
+pyarrow         # Parquet for the bronze layer and the gold loader
+pyyaml
 matplotlib
 seaborn
 python-dotenv
+pyspark>=3.5,<5 # needs Java 17 (Spark 3.5) or Java 17/21 (Spark 4)
+pytest

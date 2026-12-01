@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Out-of-School Children Pakistan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>Out-of-school children &amp; learning, Pakistan</b><span id="src">ASER household survey</span></div>
+  <nav id="nav" aria-label="Dashboard pages">
+    <a href="#overview">Overview</a>
+    <a href="#act">Where to act</a>
+    <a href="#districts">Districts</a>
+    <a href="#profile">District profile</a>
+    <a href="#equity">Girls &amp; age</a>
+    <a href="#drivers">What goes with it</a>
+    <a href="#learning">Learning</a>
+    <a href="#live">Live fieldwork</a>
+    <a href="#quality">Data quality</a>
+  </nav>
+</header>
+
+<main>
+<!-- 1 OVERVIEW -->
+<section class="page" id="p-overview">
+  <div class="lead">
+    <div class="finding">
+      <h1 id="ov-title">Out-of-school children</h1>
+      <p id="ov-sub"></p>
+      <div class="figs" id="ov-figs"></div>
+      <div class="seg" id="ov-scope" role="group" aria-label="Population">
+        <button data-v="comparable" aria-pressed="true">Rural, 5 regions</button>
+        <button data-v="rural" aria-pressed="false">Rural, all regions</button>
+        <button data-v="all" aria-pressed="false">All areas</button>
+      </div>
+      <p class="note" id="ov-scope-note"></p>
+    </div>
+    <div>
+      <h3>Share of children aged 5-16 not in school</h3>
+      <div class="chart tall" id="ov-trend"></div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div>
+      <h2>Never enrolled or dropped out?</h2>
+      <div class="legend"><span><i style="background:var(--girls)"></i>never enrolled</span><span><i style="background:var(--warn)"></i>dropped out</span></div>
+      <div class="chart" id="ov-reason"></div>
+      <p class="note">Share of all children 5-16. 2025 records almost no dropouts, so its split is not comparable.</p>
+    </div>
+    <div class="card" style="align-self:start">
+      <h2>What the data says</h2>
+      <ul class="list" id="ov-findings"></ul>
+    </div>
+  </div>
+  <h2 style="margin-top:26px">Provinces over time</h2>
+  <p class="note">Out-of-school rate (%), rural children. Darker = higher. Blank = not surveyed or under 200 children.</p>
+  <div class="scroll" id="ov-prov"></div>
+</section>
+
+<!-- 2 WHERE TO ACT -->
+<section class="page" id="p-act">
+  <h1 id="act-title">Where to act first</h1>
+  <p class="note" style="max-width:80ch">Each district's two latest surveys are pooled (rural children). Score = 40% out-of-school rate + 20% gender gap + 20% class-5 learning poverty + 20% lack of progress, each as a percentile among districts (100 = worst). Rules live in <code>config/schema_map.yaml</code>; method in <code>docs/MODEL.md</code> §4.</p>
+  <div class="figs" id="act-figs"></div>
+  <div class="controls">
+    <label>Province<select id="act-prov"></select></label>
+    <label>Tier<select id="act-tier"><option value="">All tiers</option><option>Priority 1</option><option>Priority 2</option><option>Monitor</option></select></label>
+    <label>Main reason<select id="act-driver"><option value="">Any reason</option></select></label>
+    <label>Search<input type="search" id="act-q" placeholder="District name"></label>
+    <button class="btn" id="act-csv" type="button">Download CSV</button>
+    <button class="btn" id="act-copy" type="button">Copy table</button>
+  </div>
+  <div class="legend"><span><i style="background:var(--girls)"></i>Out-of-school rate</span><span><i style="background:#8a4fbf"></i>Gender gap</span><span><i style="background:var(--warn)"></i>Learning poverty</span><span><i style="background:var(--boys)"></i>Lack of progress</span><span class="flag">⚠ verify data before acting</span></div>
+  <div class="scroll"><table id="act-table"></table></div>
+  <p class="note" id="act-count"></p>
+</section>
+
+<!-- 3 DISTRICT LEAGUE -->
+<section class="page" id="p-districts">
+  <h1 id="dl-title">Districts</h1>
+  <div class="controls">
+    <label>Survey year<select id="dl-year"></select></label>
+    <label>Province<select id="dl-prov"></select></label>
+    <label>Show<select id="dl-show"><option value="top">Highest 25</option><option value="bottom">Lowest 25</option><option value="all">All districts</option></select></label>
+    <label>Minimum sample<select id="dl-min"><option value="100">100 children</option><option value="300" selected>300 children</option><option value="0">Any</option></select></label>
+  </div>
+  <div class="grid2" style="margin-top:6px">
+    <div>
+      <h3>Out-of-school rate, rural children (line = 95% range)</h3>
+      <div class="rows" id="dl-bars"></div>
+    </div>
+    <div>
+      <h3 id="dl-change-title">Biggest changes since the previous survey</h3>
+      <div class="chart tall" id="dl-change"></div>
+      <p class="note">Each line joins a district's previous survey (grey dot) to this one (coloured dot). Districts with 300+ children in both.</p>
+    </div>
+  </div>
+  <h2 style="margin-top:26px">All districts in this year</h2>
+  <div class="scroll"><table id="dl-table"></table></div>
+</section>
+
+<!-- 4 DISTRICT PROFILE -->
+<section class="page" id="p-profile">
+  <div class="controls" style="margin-top:0">
+    <label>District<input list="pf-list" id="pf-q" type="search" placeholder="Type a district"></label>
+    <datalist id="pf-list"></datalist>
+  </div>
+  <h1 id="pf-title">District profile</h1>
+  <p id="pf-sub" class="note"></p>
+  <div class="figs" id="pf-figs"></div>
+  <div id="pf-check"></div>
+  <div class="grid2">
+    <div><h3>Out-of-school rate: district, province, country (rural)</h3><div class="chart" id="pf-trend"></div></div>
+    <div><h3>Girls and boys in this district</h3><div class="chart" id="pf-gender"></div></div>
+  </div>
+  <div class="grid2">
+    <div><h3 id="pf-age-title">By age, latest survey</h3><div class="rows" id="pf-age"></div></div>
+    <div><h3>Households compared with the province (latest survey)</h3><div class="scroll"><table id="pf-hh"></table></div></div>
+  </div>
+  <h2 style="margin-top:26px">Survey by survey</h2>
+  <div class="scroll"><table id="pf-years"></table></div>
+</section>
+
+<!-- 5 EQUITY -->
+<section class="page" id="p-equity">
+  <h1 id="eq-title">Girls and adolescents</h1>
+  <div class="controls"><label>Compare year<select id="eq-year"></select></label></div>
+  <div class="grid2" style="margin-top:6px">
+    <div><h3 id="eq-age-title">Out-of-school rate by age</h3><div class="chart tall" id="eq-age"></div></div>
+    <div><h3>Gender gap by province (girls minus boys, points; rural, large samples)</h3><div class="chart tall" id="eq-gap"></div></div>
+  </div>
+  <div class="grid2">
+    <div><h3>Dropouts as a share of out-of-school children</h3><div class="chart" id="eq-drop"></div><p class="note">COVID-19 school closures fall between the 2019 and 2021 surveys. 2025 is left out: it records almost no dropouts.</p></div>
+    <div><h3>Girls aged 14-16 out of school</h3><div class="chart" id="eq-teen"></div></div>
+  </div>
+</section>
+
+<!-- 6 DRIVERS -->
+<section class="page" id="p-drivers">
+  <h1 id="dr-title">What goes with being out of school</h1>
+  <p class="note">Rural children in the five regions surveyed every year. Associations, not causes.</p>
+  <div class="controls">
+    <label>Household factor<select id="dr-factor"></select></label>
+    <label>Survey year<select id="dr-year"></select></label>
+  </div>
+  <div class="grid2" style="margin-top:6px">
+    <div><h3 id="dr-bars-title">Out-of-school rate by level</h3><div class="rows" id="dr-bars"></div><div class="legend"><span><i style="background:var(--girls)"></i>girls</span><span><i style="background:var(--all)"></i>all children</span></div></div>
+    <div><h3>How much higher without it? (risk ratio, every survey)</h3><div class="scroll"><table id="dr-rr"></table></div><p class="note">Risk ratio = out-of-school rate without / with. 2.0 = twice as likely to be out of school.</p></div>
+  </div>
+  <h2 style="margin-top:26px">Across districts</h2>
+  <div class="controls">
+    <label>Compare with<select id="dr-x"></select></label>
+    <label>Survey year<select id="dr-sy"></select></label>
+  </div>
+  <div class="grid2" style="margin-top:0">
+    <div><div class="chart tall" id="dr-scatter"></div></div>
+    <div class="card plain"><h3 id="dr-r"></h3><p id="dr-r-text" class="note"></p><div class="legend" id="dr-legend"></div></div>
+  </div>
+</section>
+
+<!-- 7 LEARNING -->
+<section class="page" id="p-learning">
+  <h1 id="ln-title">Are children learning?</h1>
+  <div class="caution" id="ln-caution">2023 and 2025 learning results are not directly comparable with earlier years (testing differences; see Data quality).</div>
+  <div class="figs" id="ln-figs"></div>
+  <div class="grid2">
+    <div><h3>Class 5 children who can read a class-2 story</h3><div class="chart tall" id="ln-type"></div></div>
+    <div><h3 id="ln-class-title">Reading and maths by class</h3><div class="controls" style="margin:0 0 8px"><label>Survey year<select id="ln-year"></select></label></div><div class="chart" id="ln-class"></div></div>
+  </div>
+  <div class="grid2">
+    <div><h3>Girls and boys: can read a story (all children assessed)</h3><div class="chart" id="ln-gender"></div></div>
+    <div class="card plain"><h3>Reading the learning page</h3><ul class="list">
+      <li>ASER tests every child aged 5-16 at home, in or out of school, on the same simple tools.</li>
+      <li>"Story" = reads a class-2 level story (level 5 of 5). "Division" = top maths level.</li>
+      <li>Class-5 story reading is ASER's headline indicator of learning.</li>
+      <li>Shaded years are not directly comparable (Data quality page).</li>
+    </ul></div>
+  </div>
+  <h2 style="margin-top:26px">Class 5 story reading by province (%, rural)</h2>
+  <div class="scroll" id="ln-prov"></div>
+</section>
+
+<!-- 8 LIVE -->
+<section class="page" id="p-live">
+  <h1>Live fieldwork (provisional)</h1>
+  <div class="caution">Provisional field submissions from the event stream, not survey results. Every batch is reconciled: received = accepted + quarantined.</div>
+  <div class="figs" id="lv-figs"></div>
+  <div class="grid2">
+    <div><h3>Children reported per day</h3><div class="legend"><span><i style="background:var(--boys)"></i>in school</span><span><i style="background:var(--girls)"></i>out of school</span></div><div class="chart short" id="lv-day"></div></div>
+    <div><h3>Quarantined events by reason</h3><div class="rows" id="lv-rej"></div></div>
+  </div>
+  <div class="grid2">
+    <div><h3>Batches</h3><div class="scroll"><table id="lv-batches"></table></div></div>
+    <div><h3>Districts reporting</h3><div class="scroll"><table id="lv-dist"></table></div></div>
+  </div>
+  <p id="lv-empty" class="note"></p>
+</section>
+
+<!-- 9 QUALITY -->
+<section class="page" id="p-quality">
+  <h1 id="dq-title">Can these numbers be trusted?</h1>
+  <div class="figs" id="dq-figs"></div>
+  <div class="grid2">
+    <div><h3>Quality gates, latest run (tap a cell for detail)</h3><div class="scroll"><table id="dq-gates"></table></div><p class="note" id="dq-gate-detail">G1 clean + rejected = raw · G2 no child lost in joins · G3 unique child · G4 quality rejects ≤ 2% · G5 districts resolved · G6 totals match · G7 year not empty · G8 children linked to a household.</p></div>
+    <div><h3>Records set aside, by reason</h3><div class="legend" id="dq-rej-legend"></div><div class="chart" id="dq-rej"></div><p class="note">"Out of scope" = outside ages 5-16 (expected); the others are data errors. Every record is kept in quarantine with its reason.</p></div>
+  </div>
+  <h2 style="margin-top:26px">Coverage by survey</h2>
+  <div class="scroll"><table id="dq-cov"></table></div>
+  <div class="grid2">
+    <div class="card"><h3>Comparability notes</h3><ul class="list">
+      <li>Trends use <b>rural children in Balochistan, ICT, Khyber Pakhtunkhwa, Punjab and Sindh</b>: AJK and Gilgit-Baltistan are missing from 2025, and urban samples vary by year.</li>
+      <li>2025 records almost no dropouts (0.4%); its total out-of-school rate is comparable, the never-enrolled / dropout split is not.</li>
+      <li>2025 reading levels are unusually high for young children; 28 districts show implausibly low class-5 reading in 2023. Learning trends after 2021 are shown with caution.</li>
+      <li>A few districts per survey move girls' rate by more than 25 points; the priority list flags them.</li>
+      <li>The sample is unweighted and the released files drop villages with fewer than 10 households, so figures differ slightly from ASER's published reports.</li>
+      <li>District splits (e.g. Chaman from Killa Abdullah, 2021) change district samples.</li>
+    </ul></div>
+    <div class="card"><h3>Definitions</h3><ul class="list">
+      <li><b>Out-of-school rate</b>: children 5-16 never enrolled or dropped out ÷ all children 5-16.</li>
+      <li><b>Gender gap</b>: girls' rate minus boys' rate, in percentage points.</li>
+      <li><b>95% range</b>: Wilson interval of the rate; wide when few children were sampled.</li>
+      <li><b>Class-5 story reading</b>: enrolled class-5 children reading a class-2 level story (ASER level 5).</li>
+      <li><b>Learning poverty</b>: class-5 children who cannot read that story.</li>
+      <li><b>Risk ratio</b>: rate without a household asset ÷ rate with it.</li>
+      <li><b>Priority score</b>: see Where to act.</li>
+    </ul></div>
+  </div>
+</section>
+
+<footer id="foot"></footer>
+</main>
+<div class="tip" id="tip" role="status"></div>
+<script src="data/dashboard.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -24,7 +24,7 @@ def main():
     if missing:
         sys.exit(
             f"Missing files in {DATA_DIR}:\n  " + "\n  ".join(missing)
-            + "\nSee data/README.md for how to obtain them."
+            + "\nSee INSTALL_AND_RUN.md, section 3, for how to obtain them."
         )
 
     engine = get_engine()

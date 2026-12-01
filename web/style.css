@@ -1,0 +1,102 @@
+/* VOICE   work: a newspaper graphics desk briefing education planners
+   IDEA    a provincial planning brief - each page answers one decision question
+   PICTURE the trend of out-of-school children (girls vs boys) and the ranked district list
+   COLOUR  white ground, oxford blue #0b1f4b band, magenta #e0115f = girls / out of school, blue = boys
+   TYPE    Red Hat Display 700 + Red Hat Text
+   LAYOUT  laptop: finding + figures beside the main chart; phone: title, chart, controls stacked */
+
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#101828,#e8ecf6);--muted:light-dark(#5b6478,#9aa6c2);
+--band:#0b1f4b;--bandink:#ffffff;--panel:light-dark(#f4f6fb,#0d1a3a);--rule:light-dark(#d9deea,#24345f);
+--girls:light-dark(#e0115f,#ff5c93);--boys:light-dark(#2f6db5,#79aef0);--all:light-dark(#0b1f4b,#e8ecf6);
+--good:light-dark(#18804f,#3ccf8e);--warn:light-dark(#b86e00,#f0a830);--bad:light-dark(#c0122f,#ff6b81);
+--hl:light-dark(#fff1f6,#2a1030)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(26px,3.6vw,44px);text-wrap:balance}
+h2{font-size:clamp(21px,2.3vw,28px);text-wrap:balance;margin-bottom:6px}
+h3{font-size:17px;margin-bottom:8px}
+p{margin:0 0 10px}
+a{color:inherit}
+.top{background:var(--band);color:var(--bandink);padding:18px max(4vw,16px) 0}
+.top .brand{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;justify-content:space-between}
+.top .brand b{font:700 18px "Red Hat Display",system-ui,sans-serif}
+.top .brand span{opacity:.8;font-size:14px}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:12px;scrollbar-width:thin}
+nav a{flex:none;padding:11px 14px;text-decoration:none;color:#c9d3ec;border-bottom:3px solid transparent;font-weight:600;font-size:15px}
+nav a:hover{color:#fff}
+nav a.on{color:#fff;border-bottom-color:#ff5c93}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--girls);outline-offset:2px}
+main{max-width:1280px;margin:0 auto;padding:0 max(4vw,16px) 48px}
+section.page{display:none;padding-top:26px}
+section.page.on{display:block}
+.lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:28px;align-items:start}
+.lead .finding p{color:var(--muted);max-width:60ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:12px;margin:18px 0}
+.fig-n{border-top:2px solid var(--ink);padding-top:8px}
+.fig-n .v{font:700 clamp(26px,3vw,34px)/1.05 "Red Hat Display",system-ui,sans-serif;white-space:nowrap}
+.fig-n .l{font-size:13px;color:var(--muted)}
+.fig-n .d{font-size:13px;white-space:nowrap}
+.fig-n.girls{border-color:var(--girls)}.fig-n.girls .v{color:var(--girls)}
+.fig-n.boys{border-color:var(--boys)}.fig-n.boys .v{color:var(--boys)}
+.up{color:var(--bad)}.down{color:var(--good)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:26px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:20px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px}
+.card.plain{background:transparent}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+.caution{border-left:3px solid var(--warn);padding:6px 10px;font-size:14px;background:color-mix(in srgb,var(--warn) 9%,transparent);margin:10px 0}
+.chart{position:relative;min-height:300px}
+.chart.tall{min-height:380px}.chart.short{min-height:230px}
+.chart>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font:13px "Red Hat Text",system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.card svg text{stroke:var(--panel)}
+svg .axis{stroke:var(--rule)}
+svg .tick{fill:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin:14px 0}
+.controls label{display:grid;gap:3px;font-size:13px;color:var(--muted)}
+select,input[type=search]{font:16px "Red Hat Text",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:9px 10px;min-height:44px;max-width:100%}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button,.btn{font:600 14px "Red Hat Text",system-ui,sans-serif;border:0;background:var(--bg);color:var(--ink);padding:10px 13px;min-height:44px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed=true]{background:var(--band);color:#fff}
+.btn{border:1px solid var(--rule);border-radius:8px}
+.btn:hover,.seg button:hover{background:var(--panel)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--muted);font-weight:600;white-space:nowrap}
+th[data-sort]{cursor:pointer}
+th[data-sort]:hover{color:var(--ink)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--hl)}
+.tier{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
+.t1{background:var(--girls);color:#fff}.t2{background:var(--warn);color:#fff}.t3{background:var(--panel);color:var(--muted);border:1px solid var(--rule)}
+.flag{color:var(--warn);font-weight:700}
+.scorebar{display:flex;height:12px;border-radius:3px;overflow:hidden;background:var(--panel);min-width:90px}
+.scorebar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin:6px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.rows{display:grid;gap:5px}
+.row{display:grid;grid-template-columns:minmax(7em,13em) minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px}
+.row .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .track{position:relative;height:16px;background:var(--panel);border-radius:3px}
+.row .bar{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--girls)}
+.row .ci{position:absolute;top:50%;height:2px;background:var(--ink);opacity:.55}
+.row .val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.heat td.n{font-weight:600}
+.tip{position:fixed;z-index:10;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:7px 9px;border-radius:6px;max-width:260px;opacity:0;transition:opacity .12s}
+.tip.on{opacity:1}
+.list{margin:0;padding-left:20px}
+.list li{margin-bottom:6px}
+.pill{display:inline-block;font-size:12px;padding:1px 7px;border-radius:99px;border:1px solid var(--rule);color:var(--muted)}
+.ok{color:var(--good);font-weight:700}.fail{color:var(--bad);font-weight:700}
+footer{border-top:1px solid var(--rule);margin-top:40px;padding-top:14px;font-size:13px;color:var(--muted)}
+@media(max-width:900px){.lead,.grid2{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.row{grid-template-columns:minmax(6em,9em) minmax(0,1fr) 3.8em}.hide-s{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

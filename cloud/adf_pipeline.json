@@ -1,0 +1,73 @@
+{
+  "name": "pl_aser_yearly",
+  "properties": {
+    "description": "ASER multi-year: profile -> bronze -> silver/gold (gates) -> load PostgreSQL. Re-run safe per year.",
+    "parameters": {
+      "years": { "type": "string", "defaultValue": "2012" },
+      "repoPath": { "type": "string", "defaultValue": "/Workspace/Repos/you/aser" },
+      "rawRoot": { "type": "string", "defaultValue": "/Volumes/aser/raw/landing" },
+      "lake": { "type": "string", "defaultValue": "/Volumes/aser/lake/files" }
+    },
+    "activities": [
+      {
+        "name": "Profile schema drift",
+        "type": "DatabricksSparkPython",
+        "linkedServiceName": { "referenceName": "ls_databricks", "type": "LinkedServiceReference" },
+        "policy": { "timeout": "0.00:30:00", "retry": 0 },
+        "typeProperties": {
+          "pythonFile": "@{pipeline().parameters.repoPath}/4_profile_sources.py",
+          "parameters": [
+            "--years", "@pipeline().parameters.years",
+            "--raw-root", "@pipeline().parameters.rawRoot",
+            "--lake", "@pipeline().parameters.lake",
+            "--config", "@{pipeline().parameters.repoPath}/config/schema_map.yaml"
+          ]
+        }
+      },
+      {
+        "name": "Ingest bronze",
+        "type": "DatabricksSparkPython",
+        "dependsOn": [ { "activity": "Profile schema drift", "dependencyConditions": [ "Succeeded" ] } ],
+        "linkedServiceName": { "referenceName": "ls_databricks", "type": "LinkedServiceReference" },
+        "policy": { "timeout": "0.01:00:00", "retry": 1 },
+        "typeProperties": {
+          "pythonFile": "@{pipeline().parameters.repoPath}/5_ingest_bronze.py",
+          "parameters": [
+            "--years", "@pipeline().parameters.years",
+            "--raw-root", "@pipeline().parameters.rawRoot",
+            "--lake", "@pipeline().parameters.lake",
+            "--config", "@{pipeline().parameters.repoPath}/config/schema_map.yaml"
+          ]
+        }
+      },
+      {
+        "name": "Silver and gold with quality gates",
+        "type": "DatabricksSparkPython",
+        "dependsOn": [ { "activity": "Ingest bronze", "dependencyConditions": [ "Succeeded" ] } ],
+        "linkedServiceName": { "referenceName": "ls_databricks", "type": "LinkedServiceReference" },
+        "policy": { "timeout": "0.01:00:00", "retry": 0 },
+        "typeProperties": {
+          "pythonFile": "@{pipeline().parameters.repoPath}/spark/6_silver_gold.py",
+          "parameters": [
+            "--years", "@pipeline().parameters.years",
+            "--lake", "@pipeline().parameters.lake",
+            "--config", "@{pipeline().parameters.repoPath}/config/schema_map.yaml",
+            "--aliases", "@{pipeline().parameters.repoPath}/config/district_aliases.csv"
+          ]
+        }
+      },
+      {
+        "name": "Load gold to PostgreSQL",
+        "type": "DatabricksSparkPython",
+        "dependsOn": [ { "activity": "Silver and gold with quality gates", "dependencyConditions": [ "Succeeded" ] } ],
+        "linkedServiceName": { "referenceName": "ls_databricks", "type": "LinkedServiceReference" },
+        "policy": { "timeout": "0.00:30:00", "retry": 1 },
+        "typeProperties": {
+          "pythonFile": "@{pipeline().parameters.repoPath}/7_load_gold_postgres.py",
+          "parameters": [ "--lake", "@pipeline().parameters.lake" ]
+        }
+      }
+    ],
+    "annotations": [ "aser", "medallion", "rerun-safe" ]
+  }
+}
